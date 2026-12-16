@@ -8,6 +8,8 @@ Backend built with Python Flask and Boto3 for AWS integration:
   - Amazon EC2 (production deployment ready with /health check & Gunicorn support)
 """
 
+from __future__ import annotations
+
 import hashlib
 import io
 import json

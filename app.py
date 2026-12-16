@@ -27,6 +27,16 @@ import boto3
 from boto3.dynamodb.conditions import Key
 from botocore.exceptions import BotoCoreError, ClientError, NoCredentialsError
 from flask import Flask, jsonify, render_template, request
+# ---------------- AWS CONNECTION ----------------
+REGION = os.environ.get("AWS_REGION", "ap-southeast-2")
+
+dynamodb = boto3.resource('dynamodb', region_name=REGION)
+sns = boto3.client('sns', region_name=REGION)
+
+users_table = dynamodb.Table('HireFlow_CandidateHistory')
+data_table = dynamodb.Table('HireFlow_Candidates')
+
+SNS_TOPIC_ARN = "arn:aws:sns:ap-southeast-2:823909001715:resumemsg:f5679dd6-9039-4b75-b7b6-8e36b86f7dea"
 
 try:
     from dotenv import load_dotenv

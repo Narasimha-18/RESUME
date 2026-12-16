@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AWS Integration Status — HireFlow AI</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121933;
+      --surface-2: #182244;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --accent: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top left, #1e1b4b 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .navbar {
+      background: rgba(11, 16, 32, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0.9rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #6366f1, #10b981);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .nav-links { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      padding: 0.5rem 0.9rem;
+      border-radius: 9px;
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      color: var(--text);
+      background: rgba(99, 102, 241, 0.18);
+    }
+
+    .mode-pill {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--info);
+    }
+    .mode-pill.aws { color: var(--accent); border-color: rgba(16, 185, 129, 0.4); }
+
+    .container { max-width: 1240px; margin: 0 auto; padding: 2rem 1.5rem 3.5rem; }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 940px) { .grid-3 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.35rem;
+    }
+
+    .card-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.8rem; display: flex; justify-content: space-between; align-items: center; }
+
+    .badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+    }
+    .ok { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+    .warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .err { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+
+    .kv { font-size: 0.85rem; margin-bottom: 0.45rem; color: #cbd5e1; overflow-wrap: anywhere; }
+    .kv span { color: var(--muted); }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+    th, td {
+      text-align: left;
+      padding: 0.8rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.86rem;
+    }
+    th { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; }
+
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 0.65rem 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .arch-flow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.85rem;
+      margin-top: 0.75rem;
+    }
+    @media (max-width: 820px) { .arch-flow { grid-template-columns: 1fr; } }
+
+    .arch-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      font-size: 0.84rem;
+    }
+    .arch-box strong { display: block; color: #93c5fd; margin-bottom: 0.3rem; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="/" class="brand">
+        <div class="brand-icon">HF</div>
+        <span>HireFlow AI</span>
+      </a>
+      <div class="nav-links">
+        <a href="/">Screen Resume</a>
+        <a href="/dashboard">Recruiter Dashboard</a>
+        <a href="/chatbot">AI Chatbot</a>
+        <a href="/aws-status" class="active">AWS Status</a>
+      </div>
+      <span id="modePill" class="mode-pill">Checking...</span>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="header-row">
+      <div>
+        <h1 style="font-size:1.85rem; font-weight:800;">AWS Cloud &amp; Boto3 Diagnostics</h1>
+        <p style="color:var(--muted);">Live status for AWS IAM Identity, Amazon DynamoDB tables, Amazon SNS topic, and Amazon EC2 metadata.</p>
+      </div>
+      <button class="btn" id="refreshBtn">Re-run AWS Diagnostics</button>
+    </div>
+
+    <section class="grid-3">
+      <div class="card">
+        <div class="card-title">
+          <span>AWS IAM (STS Identity)</span>
+          <span id="iamBadge" class="badge warn">Checking</span>
+        </div>
+        <div id="iamDetails"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Amazon SNS Alerts</span>
+          <span id="snsBadge" class="badge warn">Checking</span>
+        </div>
+        <div id="snsDetails"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Amazon EC2 Runtime</span>
+          <span id="ec2Badge" class="badge warn">Checking</span>
+        </div>
+        <div id="ec2Details"></div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom:1.5rem;">
+      <div class="card-title">
+        <span>Amazon DynamoDB Tables (Boto3)</span>
+        <span id="ddbBadge" class="badge warn">Checking</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Table Name</th>
+              <th>Logical Role</th>
+              <th>Key Schema (Partition / Sort)</th>
+              <th>Status</th>
+              <th>Approx. Item Count</th>
+            </tr>
+          </thead>
+          <tbody id="ddbBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title" style="margin-bottom:0.4rem;">Serverless AWS Platform Architecture</h2>
+      <p style="font-size:0.86rem; color:var(--muted);">End-to-end data flow from resume upload to recruiter notification.</p>
+      <div class="arch-flow">
+        <div class="arch-box">
+          <strong>1. Amazon EC2 + Flask</strong>
+          Hosts the responsive frontend templates &amp; Boto3 REST API behind Gunicorn with a <code>/health</code> check endpoint.
+        </div>
+        <div class="arch-box">
+          <strong>2. AWS IAM Role</strong>
+          Provides temporary, zero-hardcoded-key credentials via Instance Profile for DynamoDB and SNS access.
+        </div>
+        <div class="arch-box">
+          <strong>3. Amazon DynamoDB</strong>
+          Stores job benchmarks, parsed candidates, immutable candidate history timelines, and notification audit logs.
+        </div>
+        <div class="arch-box">
+          <strong>4. Amazon SNS</strong>
+          Dispatches real-time recruiter email/SMS alerts when ATS match scores meet the configured threshold.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const modePill = document.getElementById("modePill");
+
+    async function loadDiagnostics() {
+      const res = await fetch("/api/aws-status");
+      const d = await res.json();
+
+      if (d.mode === "aws_dynamodb") {
+        modePill.textContent = "AWS DynamoDB Live";
+        modePill.classList.add("aws");
+      } else {
+        modePill.textContent = "Local Demo Mode";
+        modePill.classList.remove("aws");
+      }
+
+      // IAM
+      const iamBadge = document.getElementById("iamBadge");
+      const iamOk = d.iam.status === "connected";
+      iamBadge.textContent = iamOk ? "CONNECTED" : "DISCONNECTED";
+      iamBadge.className = `badge ${iamOk ? "ok" : "warn"}`;
+      document.getElementById("iamDetails").innerHTML = iamOk
+        ? `<div class="kv"><span>Region:</span> ${d.region}</div>
+           <div class="kv"><span>Account:</span> ${d.iam.account}</div>
+           <div class="kv"><span>Principal ARN:</span> ${d.iam.arn}</div>`
+        : `<div class="kv"><span>Region:</span> ${d.region}</div>
+           <div class="kv"><span>Details:</span> ${d.iam.error || "No AWS credentials configured. Using local fallback mode."}</div>`;
+
+      // SNS
+      const snsBadge = document.getElementById("snsBadge");
+      const snsOk = d.sns.status === "connected";
+      snsBadge.textContent = d.sns.status.toUpperCase();
+      snsBadge.className = `badge ${snsOk ? "ok" : "warn"}`;
+      document.getElementById("snsDetails").innerHTML =
+        `<div class="kv"><span>Topic ARN:</span> ${d.sns.topic_arn}</div>` +
+        (snsOk
+          ? `<div class="kv"><span>Confirmed Subscriptions:</span> ${d.sns.attributes.subscriptions_confirmed}</div>`
+          : `<div class="kv"><span>Note:</span> ${d.sns.error || "Set SNS_TOPIC_ARN in .env to enable live email/SMS alerts."}</div>`);
+
+      // EC2
+      const ec2Badge = document.getElementById("ec2Badge");
+      ec2Badge.textContent = d.ec2.running_on_ec2 ? "EC2 ACTIVE" : "LOCAL HOST";
+      ec2Badge.className = `badge ${d.ec2.running_on_ec2 ? "ok" : "warn"}`;
+      document.getElementById("ec2Details").innerHTML = d.ec2.running_on_ec2
+        ? `<div class="kv"><span>Instance ID:</span> ${d.ec2.instance_id}</div>
+           <div class="kv"><span>Availability Zone:</span> ${d.ec2.az}</div>`
+        : `<div class="kv"><span>Environment:</span> Running outside EC2 metadata network (local workstation or container).</div>`;
+
+      // DynamoDB
+      const ddbBadge = document.getElementById("ddbBadge");
+      ddbBadge.textContent = d.dynamodb.status.toUpperCase();
+      ddbBadge.className = `badge ${d.dynamodb.status === "connected" ? "ok" : "warn"}`;
+
+      const tbody = document.getElementById("ddbBody");
+      tbody.innerHTML = "";
+      Object.entries(d.dynamodb.tables || {}).forEach(([name, info]) => {
+        const isActive = info.status === "ACTIVE";
+        const schema = (info.key_schema || []).join(", ") || "Configure in AWS Console";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${name}</strong></td>
+          <td>${info.logical_role}</td>
+          <td><code>${schema}</code></td>
+          <td><span class="badge ${isActive ? "ok" : "err"}">${info.status}</span></td>
+          <td>${info.item_count ?? "-"}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", loadDiagnostics);
+    loadDiagnostics();
+  </script>
+</body>
+</html>

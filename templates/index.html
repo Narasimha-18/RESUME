@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HireFlow AI — Serverless AWS Resume Screening</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121933;
+      --surface-2: #182244;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --accent: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #1e1b4b 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+
+    /* Navigation */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 16, 32, 0.86);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0.9rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #6366f1, #10b981);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: #fff;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      padding: 0.5rem 0.9rem;
+      border-radius: 9px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      color: var(--text);
+      background: rgba(99, 102, 241, 0.18);
+    }
+
+    .mode-pill {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--info);
+    }
+
+    .mode-pill.aws { color: var(--accent); border-color: rgba(16, 185, 129, 0.4); }
+
+    /* Container & Hero */
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 3.5rem;
+    }
+
+    .hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.75rem, 3vw, 2.45rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+    }
+
+    .hero p {
+      color: var(--muted);
+      max-width: 700px;
+      font-size: 1rem;
+    }
+
+    .aws-badges {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .aws-chip {
+      font-size: 0.78rem;
+      padding: 0.35rem 0.7rem;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #bae6fd;
+      font-weight: 600;
+    }
+
+    /* Main Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 940px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+
+    .form-group { margin-bottom: 1.1rem; }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 0.45rem;
+    }
+
+    select, input[type="text"], input[type="number"], textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 0.7rem 0.9rem;
+      font-size: 0.94rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--primary);
+    }
+
+    textarea { min-height: 155px; resize: vertical; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed rgba(99, 102, 241, 0.45);
+      border-radius: 12px;
+      padding: 1.4rem;
+      text-align: center;
+      background: rgba(99, 102, 241, 0.06);
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 1rem;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.14);
+    }
+
+    .dropzone input { display: none; }
+
+    .dropzone-title { font-weight: 600; font-size: 0.96rem; margin-bottom: 0.25rem; }
+    .dropzone-sub { color: var(--muted); font-size: 0.82rem; }
+    .file-selected {
+      margin-top: 0.6rem;
+      font-size: 0.84rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 0.72rem 1.2rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), #4f46e5);
+      color: #fff;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover { border-color: var(--primary); }
+
+    .btn-sm { padding: 0.42rem 0.8rem; font-size: 0.8rem; }
+
+    /* Results Panel */
+    .empty-result {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--muted);
+    }
+
+    .score-header {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      padding: 1.1rem;
+      background: var(--surface-2);
+      border-radius: 12px;
+      margin-bottom: 1.15rem;
+      border: 1px solid var(--border);
+    }
+
+    .score-ring {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      font-weight: 800;
+      flex-shrink: 0;
+      background: conic-gradient(var(--accent) calc(var(--pct) * 1%), rgba(148,163,184,0.16) 0);
+      position: relative;
+    }
+
+    .score-ring::before {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border-radius: 50%;
+      background: var(--surface-2);
+    }
+
+    .score-ring span { position: relative; z-index: 1; }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .meta-item {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      padding: 0.65rem 0.8rem;
+      border-radius: 9px;
+      font-size: 0.84rem;
+    }
+
+    .meta-label { color: var(--muted); font-size: 0.75rem; display: block; }
+
+    .pill-group { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+
+    .pill {
+      font-size: 0.77rem;
+      padding: 0.28rem 0.62rem;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .pill-match { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); }
+    .pill-miss { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+    .pill-extra { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.3); }
+
+    .alert-box {
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      font-size: 0.87rem;
+      margin-top: 1rem;
+      border: 1px solid;
+    }
+
+    .alert-success {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #a7f3d0;
+    }
+
+    .alert-info {
+      background: rgba(99, 102, 241, 0.12);
+      border-color: rgba(99, 102, 241, 0.4);
+      color: #c7d2fe;
+    }
+
+    .alert-error {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 1rem;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 520px;
+      width: 100%;
+      padding: 1.5rem;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="/" class="brand">
+        <div class="brand-icon">HF</div>
+        <span>HireFlow AI</span>
+      </a>
+      <div class="nav-links">
+        <a href="/" class="active">Screen Resume</a>
+        <a href="/dashboard">Recruiter Dashboard</a>
+        <a href="/chatbot">AI Chatbot</a>
+        <a href="/aws-status">AWS Status</a>
+      </div>
+      <span id="modePill" class="mode-pill">Connecting...</span>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h1>Automated Resume Screening &amp; AWS Insights</h1>
+        <p>
+          Upload candidate resumes in seconds. HireFlow parses skills, computes an ATS fit score,
+          stores centralized candidate history in Amazon DynamoDB, and fires real-time Amazon SNS alerts.
+        </p>
+      </div>
+      <div class="aws-badges">
+        <span class="aws-chip">Amazon DynamoDB</span>
+        <span class="aws-chip">Amazon SNS</span>
+        <span class="aws-chip">AWS IAM</span>
+        <span class="aws-chip">Amazon EC2</span>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <!-- Upload & Screening Form -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Upload &amp; Parse Resume</h2>
+          <button type="button" class="btn btn-secondary btn-sm" id="loadSampleBtn">Load Sample Resume</button>
+        </div>
+
+        <form id="screenForm">
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
+              <label for="jobSelect" style="margin:0;">Target Job Role</label>
+              <button type="button" class="btn btn-secondary btn-sm" id="openJobModalBtn">+ New Job Role</button>
+            </div>
+            <select id="jobSelect" required></select>
+            <div id="jobSkillsPreview" style="margin-top:0.5rem; font-size:0.8rem; color:var(--muted);"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="candidateNameInput">Candidate Name (Optional Override)</label>
+            <input type="text" id="candidateNameInput" placeholder="Auto-detected from resume if left blank" />
+          </div>
+
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="resumeFile" accept=".pdf,.docx,.txt,.md" />
+            <div class="dropzone-title">Drop Resume Here or Click to Browse</div>
+            <div class="dropzone-sub">Supports PDF, DOCX, TXT, and Markdown (Max 10 MB)</div>
+            <div class="file-selected" id="fileLabel"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="resumeText">Or Paste Resume Content</label>
+            <textarea id="resumeText" placeholder="Paste candidate resume text here..."></textarea>
+          </div>
+
+          <div id="formError" class="alert-box alert-error" style="display:none; margin-bottom:1rem;"></div>
+
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary" id="submitBtn">
+              Analyze &amp; Store in DynamoDB
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Live Analysis Results -->
+      <div class="card" id="resultCard">
+        <div class="card-header">
+          <h2 class="card-title">Real-Time Screening Report</h2>
+          <a href="/dashboard" class="btn btn-secondary btn-sm">Open Dashboard</a>
+        </div>
+
+        <div id="emptyState" class="empty-result">
+          <p style="font-size:1.05rem; font-weight:600; color:#cbd5e1; margin-bottom:0.4rem;">
+            Ready to Screen Candidates
+          </p>
+          <p>
+            Upload a file or click <strong>Load Sample Resume</strong> to inspect automated skill extraction,
+            ATS scoring, SHA-256 document verification, and Amazon SNS alerting.
+          </p>
+        </div>
+
+        <div id="resultContent" style="display:none;">
+          <div class="score-header">
+            <div class="score-ring" id="scoreRing" style="--pct:0;">
+              <span id="scoreValue">0%</span>
+            </div>
+            <div>
+              <h3 id="resName" style="font-size:1.2rem; margin-bottom:0.2rem;"></h3>
+              <div id="resRole" style="color:var(--muted); font-size:0.88rem; margin-bottom:0.35rem;"></div>
+              <span id="resRec" class="pill pill-match"></span>
+            </div>
+          </div>
+
+          <div class="meta-grid">
+            <div class="meta-item"><span class="meta-label">Email</span><strong id="resEmail"></strong></div>
+            <div class="meta-item"><span class="meta-label">Phone</span><strong id="resPhone"></strong></div>
+            <div class="meta-item"><span class="meta-label">Experience</span><strong id="resExp"></strong></div>
+            <div class="meta-item"><span class="meta-label">Education</span><strong id="resEdu"></strong></div>
+            <div class="meta-item" style="grid-column: span 2;">
+              <span class="meta-label">Secure Document Checksum (SHA-256)</span>
+              <code id="resHash" style="font-size:0.78rem; color:#93c5fd; word-break:break-all;"></code>
+            </div>
+          </div>
+
+          <div style="margin-bottom:0.9rem;">
+            <strong style="font-size:0.85rem; color:#cbd5e1;">AI Assessment</strong>
+            <p id="resSummary" style="font-size:0.89rem; color:var(--muted); margin-top:0.25rem;"></p>
+          </div>
+
+          <div style="margin-bottom:0.85rem;">
+            <strong style="font-size:0.84rem; color:#6ee7b7;">Matched Skills</strong>
+            <div class="pill-group" id="matchedPills"></div>
+          </div>
+
+          <div style="margin-bottom:0.85rem;">
+            <strong style="font-size:0.84rem; color:#fca5a5;">Missing Required Skills</strong>
+            <div class="pill-group" id="missingPills"></div>
+          </div>
+
+          <div style="margin-bottom:0.85rem;">
+            <strong style="font-size:0.84rem; color:#7dd3fc;">Additional Detected Skills</strong>
+            <div class="pill-group" id="extraPills"></div>
+          </div>
+
+          <div id="snsBanner" class="alert-box alert-info" style="display:none;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Create Job Modal -->
+  <div class="modal-backdrop" id="jobModal">
+    <div class="modal">
+      <div class="card-header">
+        <h3 class="card-title">Create New Job Role</h3>
+        <button type="button" class="btn btn-secondary btn-sm" id="closeJobModalBtn">Close</button>
+      </div>
+      <form id="createJobForm">
+        <div class="form-group">
+          <label for="newJobTitle">Job Title</label>
+          <input type="text" id="newJobTitle" placeholder="e.g., Cloud Security Architect" required />
+        </div>
+        <div class="form-group">
+          <label for="newJobDept">Department</label>
+          <input type="text" id="newJobDept" value="Engineering" />
+        </div>
+        <div class="form-group">
+          <label for="newJobExp">Minimum Experience (Years)</label>
+          <input type="number" id="newJobExp" value="3" min="0" max="25" />
+        </div>
+        <div class="form-group">
+          <label for="newJobReq">Required Skills (comma-separated)</label>
+          <input type="text" id="newJobReq" placeholder="AWS, IAM, Python, DynamoDB, Docker" required />
+        </div>
+        <div class="form-group">
+          <label for="newJobPref">Preferred Skills (comma-separated)</label>
+          <input type="text" id="newJobPref" placeholder="SNS, EC2, Terraform, CI/CD" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Save Job to DynamoDB</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const jobSelect = document.getElementById("jobSelect");
+    const jobSkillsPreview = document.getElementById("jobSkillsPreview");
+    const modePill = document.getElementById("modePill");
+    const dropzone = document.getElementById("dropzone");
+    const resumeFileInput = document.getElementById("resumeFile");
+    const fileLabel = document.getElementById("fileLabel");
+    const resumeText = document.getElementById("resumeText");
+    const formError = document.getElementById("formError");
+    const submitBtn = document.getElementById("submitBtn");
+    let jobsCache = [];
+
+    function updateModeBadge(mode) {
+      if (mode === "aws_dynamodb") {
+        modePill.textContent = "AWS DynamoDB Live";
+        modePill.classList.add("aws");
+      } else {
+        modePill.textContent = "Local Demo Mode";
+        modePill.classList.remove("aws");
+      }
+    }
+
+    async function loadJobs(selectId = null) {
+      const res = await fetch("/api/jobs");
+      const data = await res.json();
+      jobsCache = data.jobs || [];
+      updateModeBadge(data.mode);
+
+      jobSelect.innerHTML = "";
+      jobsCache.forEach((job) => {
+        const opt = document.createElement("option");
+        opt.value = job.job_id;
+        opt.textContent = `${job.title} (${job.department})`;
+        jobSelect.appendChild(opt);
+      });
+
+      if (selectId) jobSelect.value = selectId;
+      renderJobPreview();
+    }
+
+    function renderJobPreview() {
+      const job = jobsCache.find((j) => j.job_id === jobSelect.value);
+      if (!job) return;
+      jobSkillsPreview.innerHTML =
+        `<strong>Required:</strong> ${(job.required_skills || []).join(", ")} · ` +
+        `<strong>Min Exp:</strong> ${job.min_experience} yrs`;
+    }
+
+    jobSelect.addEventListener("change", renderJobPreview);
+
+    // Drag & Drop File Handling
+    dropzone.addEventListener("click", () => resumeFileInput.click());
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) {
+        resumeFileInput.files = e.dataTransfer.files;
+        fileLabel.textContent = `Selected: ${e.dataTransfer.files[0].name}`;
+      }
+    });
+    resumeFileInput.addEventListener("change", () => {
+      fileLabel.textContent = resumeFileInput.files.length
+        ? `Selected: ${resumeFileInput.files[0].name}`
+        : "";
+    });
+
+    // Sample Resume Loader
+    document.getElementById("loadSampleBtn").addEventListener("click", () => {
+      document.getElementById("candidateNameInput").value = "";
+      resumeFileInput.value = "";
+      fileLabel.textContent = "";
+      resumeText.value =
+`Name: Sophia Chen
+Email: sophia.chen@cloudmail.com
+Phone: +1 (415) 782-9041
+Location: Seattle, WA
+Education: M.S. in Computer Science
+
+Professional Summary:
+Senior Cloud & Backend Engineer with 5+ years of experience building scalable serverless applications on AWS.
+Deep expertise in Python, Flask, Boto3, Amazon DynamoDB, Amazon SNS, AWS IAM least-privilege policies, and EC2 deployments.
+Built CI/CD pipelines with Docker, Terraform, Kubernetes, and Linux automation.`;
+    });
+
+    // Submit Resume for Screening
+    document.getElementById("screenForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      formError.style.display = "none";
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Parsing & Scoring...";
+
+      try {
+        const formData = new FormData();
+        formData.append("job_id", jobSelect.value);
+        formData.append("candidate_name", document.getElementById("candidateNameInput").value);
+        formData.append("resume_text", resumeText.value);
+        if (resumeFileInput.files.length) {
+          formData.append("resume_file", resumeFileInput.files[0]);
+        }
+
+        const res = await fetch("/api/screen", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Failed to screen resume.");
+        }
+        updateModeBadge(data.mode);
+        renderResult(data);
+      } catch (err) {
+        formError.textContent = err.message;
+        formError.style.display = "block";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Analyze & Store in DynamoDB";
+      }
+    });
+
+    function renderPills(containerId, items, cls, emptyText) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = "";
+      if (!items || !items.length) {
+        el.innerHTML = `<span style="font-size:0.82rem; color:var(--muted);">${emptyText}</span>`;
+        return;
+      }
+      items.forEach((sk) => {
+        const span = document.createElement("span");
+        span.className = `pill ${cls}`;
+        span.textContent = sk;
+        el.appendChild(span);
+      });
+    }
+
+    function renderResult(data) {
+      const c = data.candidate;
+      document.getElementById("emptyState").style.display = "none";
+      document.getElementById("resultContent").style.display = "block";
+
+      const ring = document.getElementById("scoreRing");
+      ring.style.setProperty("--pct", c.match_score);
+      document.getElementById("scoreValue").textContent = `${c.match_score}%`;
+      document.getElementById("resName").textContent = c.name;
+      document.getElementById("resRole").textContent = `Evaluated for: ${c.job_title}`;
+      document.getElementById("resRec").textContent = c.recommendation;
+      document.getElementById("resEmail").textContent = c.email;
+      document.getElementById("resPhone").textContent = c.phone;
+      document.getElementById("resExp").textContent = `${c.experience_years} Year(s)`;
+      document.getElementById("resEdu").textContent = c.education;
+      document.getElementById("resHash").textContent = c.document_hash;
+      document.getElementById("resSummary").textContent = c.ai_summary;
+
+      renderPills("matchedPills", c.matched_skills, "pill-match", "No required/preferred skills matched");
+      renderPills("missingPills", c.missing_skills, "pill-miss", "None — meets all required skills!");
+      renderPills("extraPills", c.extra_skills, "pill-extra", "None detected");
+
+      const snsBanner = document.getElementById("snsBanner");
+      snsBanner.style.display = "block";
+      if (data.sns_alert) {
+        snsBanner.className = "alert-box alert-success";
+        snsBanner.innerHTML =
+          `<strong>Amazon SNS Alert Triggered (${data.sns_alert.delivery_status}):</strong> ` +
+          `Score ${c.match_score}% met the &ge; ${data.sns_threshold}% threshold. ` +
+          `Notification ID: <code>${data.sns_alert.notification_id}</code>.`;
+      } else {
+        snsBanner.className = "alert-box alert-info";
+        snsBanner.innerHTML =
+          `Saved to candidate history. Score (${c.match_score}%) was below the automatic SNS alert threshold (${data.sns_threshold}%). ` +
+          `You can still send a manual SNS alert from the Dashboard.`;
+      }
+    }
+
+    // Create Job Modal
+    const jobModal = document.getElementById("jobModal");
+    document.getElementById("openJobModalBtn").addEventListener("click", () => jobModal.classList.add("open"));
+    document.getElementById("closeJobModalBtn").addEventListener("click", () => jobModal.classList.remove("open"));
+
+    document.getElementById("createJobForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        title: document.getElementById("newJobTitle").value,
+        department: document.getElementById("newJobDept").value,
+        min_experience: Number(document.getElementById("newJobExp").value || 2),
+        required_skills: document.getElementById("newJobReq").value,
+        preferred_skills: document.getElementById("newJobPref").value,
+      };
+      const res = await fetch("/api/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        jobModal.classList.remove("open");
+        e.target.reset();
+        await loadJobs(data.job.job_id);
+      }
+    });
+
+    loadJobs();
+  </script>
+</body>
+</html>

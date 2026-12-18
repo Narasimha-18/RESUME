@@ -62,7 +62,7 @@ app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB max upload size
 # ---------------------------------------------------------------------------
 # AWS & Application Configuration
 # ---------------------------------------------------------------------------
-AWS_REGION = os.getenv("AWS_REGION", "us-east-1")
+AWS_REGION = os.getenv("AWS_REGION", "ap-southeast-2")
 SNS_TOPIC_ARN = os.getenv("SNS_TOPIC_ARN", "").strip()
 SNS_SCORE_THRESHOLD = int(os.getenv("SNS_SCORE_THRESHOLD", "75"))
 ALLOW_LOCAL_FALLBACK = os.getenv("ALLOW_LOCAL_FALLBACK", "true").lower() == "true"
